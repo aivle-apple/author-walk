@@ -1,8 +1,8 @@
-// json-server 공통 요청 : 주소, 시간 제한, JSON 변환, 실패 응답 해석
+// Spring Boot 서버 공통 요청 : 주소, 시간 제한, JSON 변환, 실패 응답 해석
 // 여러 feature (books, auth) 가 함께 씁니다. 화면에 맞게 에러를 바꾸는 일은 각 feature 의 api 에서 합니다.
 
-// 서버 주소 : .env 의 VITE_API_URL, 없으면 로컬 json-server
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+// 서버 주소 : .env 의 VITE_API_URL, 없으면 같은 도메인의 /api
+const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 // 응답이 이 시간 안에 안 오면 포기 (TimeoutError). 터널 서버가 느릴 때가 있어 30초
 const TIMEOUT_MS = 30_000;
 

@@ -133,8 +133,10 @@ Windows에서는 `Copy-Item .env.example .env`를 사용합니다. 기존 `.env`
 `frontend/.env`:
 
 ```dotenv
-VITE_API_URL=http://localhost:8080
+VITE_API_URL=/api
 ```
+
+`/api`로 시작하는 요청은 Vite 개발 서버가 `/api`를 떼고 `http://localhost:8080`으로 전달합니다. 배포 환경에서 Nginx가 하는 처리와 같습니다. `.env`가 없어도 기본값 `/api`를 사용합니다.
 
 ```bash
 npm run dev
@@ -146,7 +148,7 @@ npm run dev
 
 | 위치 | 변수 | 예시 / 설명 |
 | --- | --- | --- |
-| Frontend | `VITE_API_URL` | `http://localhost:8080` — 백엔드 주소 |
+| Frontend | `VITE_API_URL` | `/api` : API 기준 주소, 경로만 또는 전체 주소 (`https://.../`) 가능 |
 | Backend | `PORT` | `8080` — 서버 포트 |
 | Backend | `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:5173` — 쉼표로 여러 Origin 설정 |
 | Backend | `COVERS_DIR` | `./covers` — 표지 저장 위치 |
