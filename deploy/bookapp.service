@@ -1,0 +1,20 @@
+[Unit]
+Description=Author Walk backend (Spring Boot)
+After=network.target
+
+[Service]
+User=bookapp
+WorkingDirectory=/opt/bookapp
+# SPRING_PROFILES_ACTIVE, COVERS_DIR, OPENAI_API_KEY, DB 접속 정보는 여기서만 읽습니다 (Git에 없음)
+EnvironmentFile=/etc/bookapp.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -jar /opt/bookapp/app/app.jar
+# SIGTERM → Spring graceful shutdown(SHUTDOWN_TIMEOUT 기본 30s). 그보다 길게 기다립니다.
+TimeoutStopSec=60
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/opt/bookapp/logs/app.log
+StandardError=append:/opt/bookapp/logs/app.log
+
+[Install]
+WantedBy=multi-user.target
