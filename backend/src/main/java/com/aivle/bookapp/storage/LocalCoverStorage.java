@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 
 /**
  * 서버 디스크 (app.covers.dir) 에 표지를 저장하는 구현
@@ -56,6 +57,24 @@ public class LocalCoverStorage implements CoverStorage {
     public void delete(String uuid) throws IOException {
         deleteFiles(resolveDirectory(uuid));
     }
+
+    @Override
+    public Optional<byte[]> load(String uuid, String filename) throws IOException {
+
+        if (!filename.equals(ORIGINAL_FILE) && !filename.equals(THUMBNAIL_FILE)) {
+            throw new IllegalArgumentException("허용되지 않는 표지 이미지 파일 이름입니다.");
+        }
+
+        Path filePath = resolveDirectory(uuid).resolve(filename);
+
+        // 파일이 존재하지 않으면 Optional.empty() 반환
+        if (!Files.exists(filePath)) {
+            return Optional.empty();
+        }
+
+        return Optional.of(Files.readAllBytes(filePath));
+    }
+
 
     // uuid 폴더 경로 계산, 저장 폴더 밖을 가리키면 거부
     private Path resolveDirectory(String uuid) {
