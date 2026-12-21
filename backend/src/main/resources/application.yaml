@@ -18,8 +18,8 @@ spring:
   # 외부 API 호출 (RestClient) 의 연결 시간 제한, 응답 대기 시간 제한 (예: 5s, 25s)
   http:
     clients:
-      connect-timeout: ${EXTERNAL_API_CONNECT_TIMEOUT:5s}
-      read-timeout: ${EXTERNAL_API_READ_TIMEOUT:25s}
+      connect-timeout: ${EXTERNAL_API_CONNECT_TIMEOUT:20s}
+      read-timeout: ${EXTERNAL_API_READ_TIMEOUT:180s}
   # 요청이 끝날 때까지 DB 연결을 붙잡지 않도록 끔 (외부 API 대기 중 커넥션 풀 고갈 방지)
   # 엔티티의 LAZY 필드는 서비스 (트랜잭션) 안에서만 접근
   jpa:
@@ -28,6 +28,11 @@ spring:
   # 외부 API 응답 대기 (EXTERNAL_API_READ_TIMEOUT) 보다 길게 둘 것
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
+
+  flyway:
+
+    # 기본(h2)적으로는 flyway를 끄고, postgres 프로파일일 때만 켜도록 설정
+    enabled: false
 
 
 
@@ -94,3 +99,6 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+  flyway:
+    enabled: true
