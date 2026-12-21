@@ -34,10 +34,10 @@ public class S3CoverStorage implements CoverStorage {
         }
 
         try{
-            // S3 클라이언트와 버킷 이름을 사용하여 초기화
+            // 리전, 자격 증명은 환경 변수 또는 EC2 인스턴스 역할에서 자동으로 찾음
             this.s3Client = S3Client.create();
         } catch (Exception e) {
-            throw new IllegalArgumentException("S3 클라이언트 초기화 실패: " + e.getMessage(), e);
+            throw new IllegalStateException("S3 클라이언트 초기화 실패: " + e.getMessage(), e);
         }
 
         this.bucket = bucket;

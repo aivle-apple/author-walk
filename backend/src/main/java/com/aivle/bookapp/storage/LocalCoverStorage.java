@@ -16,7 +16,7 @@ import java.util.Optional;
  * app.covers.storage=local 인 경우에만 활성화됩니다.
  *
  * {uuid}/original.png, {uuid}/thumbnail.webp 구조로 저장하고,
- * WebConfig 의 /covers/** 리소스 핸들러가 같은 폴더를 서빙합니다.
+ * CoverController 가 load 로 같은 폴더에서 읽어 응답합니다.
  */
 @Component
 @Slf4j
