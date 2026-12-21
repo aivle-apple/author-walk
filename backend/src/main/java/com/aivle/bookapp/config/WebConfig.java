@@ -5,22 +5,16 @@ import com.aivle.bookapp.auth.LoginTokenArgumentResolver;
 import com.aivle.bookapp.auth.LoginUserArgumentResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.CacheControl;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 
-import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 
-@Slf4j
 @Configuration
 public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경 인터페이스
 
@@ -40,11 +34,9 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
      * lombok이 만드는 생성자 매개변수는 {@code @Value}가 복사되지 않아서 Spring이 String[] 타입 Bean을 찾지 못하여 서버 시작이 실패
      *
      * @param allowedOrigins 허가된 Origin 목록 (주소 또는 {@code https://author-walk-*-팀이름.vercel.app} 같은 패턴)
-     * @param coversDir 정적 서빙을 진행할 디렉토리 경로
      * @param authInterceptor 인증 인터셉터 (@Value로 Bean 주입이 안되므로 생성자에서 직접 주입)
      */
     public WebConfig(@Value("${app.cors.allowed-origins}") String[] allowedOrigins,
-                     @Value("${app.covers.dir}") Path coversDir,
                      AuthInterceptor authInterceptor) {
         this.allowedOrigins = allowedOrigins;
         this.authInterceptor = authInterceptor;
