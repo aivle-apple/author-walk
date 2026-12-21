@@ -15,17 +15,18 @@ spring:
   sql:
     init:
       encoding: UTF-8
-  # 외부 API 호출 (RestClient) 의 연결 시간 제한, 응답 대기 시간 제한 (예: 5s, 25s)
+  # 외부 API 호출 (RestClient) 의 연결 시간 제한, 응답 대기 시간 제한
+  # AI 표지 생성 실측 약 36초 -> 응답 대기 120초 (프론트 대기 150초보다 짧게, 바깥일수록 길게 : 앱 120 < nginx 135 < ALB 145 < 프론트 150)
   http:
     clients:
       connect-timeout: ${EXTERNAL_API_CONNECT_TIMEOUT:5s}
-      read-timeout: ${EXTERNAL_API_READ_TIMEOUT:25s}
+      read-timeout: ${EXTERNAL_API_READ_TIMEOUT:120s}
   # 요청이 끝날 때까지 DB 연결을 붙잡지 않도록 끔 (외부 API 대기 중 커넥션 풀 고갈 방지)
   # 엔티티의 LAZY 필드는 서비스 (트랜잭션) 안에서만 접근
   jpa:
     open-in-view: false
   # graceful 종료 때 처리 중인 요청을 기다리는 최대 시간, 넘으면 남은 요청을 끊고 종료
-  # 외부 API 응답 대기 (EXTERNAL_API_READ_TIMEOUT) 보다 길게 둘 것
+  # 일반 요청 기준 30초, 배포 순간 진행 중인 AI 표지 생성은 끊길 수 있음 (늘리면 systemd TimeoutStopSec, appspec ApplicationStop timeout 도 함께)
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
 
