@@ -13,6 +13,9 @@ java {
 	}
 }
 
+// pgjdbc 보안 수정 반영 (42.7.15, GHSA-6rxc-3r4p-gpff 등). Spring Boot 가 42.7.15 이상을 관리하면 삭제
+ext['postgresql.version'] = '42.7.15'
+
 repositories {
 	mavenCentral()
 }
