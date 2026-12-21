@@ -1,6 +1,7 @@
 package com.aivle.bookapp.storage;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -10,10 +11,13 @@ import java.nio.file.Path;
 /**
  * 서버 디스크 (app.covers.dir) 에 표지를 저장하는 구현
  *
+ * app.covers.storage=local 인 경우에만 활성화됩니다.
+ *
  * {uuid}/original.png, {uuid}/thumbnail.webp 구조로 저장하고,
  * WebConfig 의 /covers/** 리소스 핸들러가 같은 폴더를 서빙합니다.
  */
 @Component
+@ConditionalOnProperty(name = "app.covers.storage", havingValue = "local", matchIfMissing = true)
 public class LocalCoverStorage implements CoverStorage {
 
     private static final String ORIGINAL_FILE = "original.png";
