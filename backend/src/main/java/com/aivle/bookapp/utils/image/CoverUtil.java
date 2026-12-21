@@ -1,7 +1,7 @@
 package com.aivle.bookapp.utils.image;
 
 import com.aivle.bookapp.exception.InvalidCoverImageException;
-import org.springframework.beans.factory.annotation.Value;
+import com.aivle.bookapp.storage.CoverStorage;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.*;
@@ -10,9 +10,8 @@ import javax.imageio.stream.ImageOutputStream;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Base64;
 import java.util.Iterator;
 import java.util.UUID;
@@ -22,7 +21,8 @@ import java.util.regex.Pattern;
 @Component
 public class CoverUtil {
 
-    private final Path coversDir;
+    // 변환된 표지 파일을 실제로 저장, 삭제하는 저장소 (로컬 디스크, S3 등)
+    private final CoverStorage coverStorage;
 
     private static final int MAX_IMAGE_BYTES = 7 * 1024 * 1024;
     private static final long MAX_PIXELS = 4096L * 4096;
@@ -42,8 +42,8 @@ public class CoverUtil {
             String coverThumbnailUrl
     ) {}
 
-    public CoverUtil(@Value("${app.covers.dir}") Path coversDir) {
-        this.coversDir = coversDir.toAbsolutePath().normalize();
+    public CoverUtil(CoverStorage coverStorage) {
+        this.coverStorage = coverStorage;
     }
 
     private byte[] decodeDataUrl(String dataUrl) {
@@ -182,29 +182,23 @@ public class CoverUtil {
         return thumbnail;
     }
 
-    private void saveOriginal(BufferedImage original, Path directory)
-            throws IOException {
+    // 원본을 PNG 바이트로 변환
+    private byte[] encodeOriginal(BufferedImage original) throws IOException {
 
-        // 저장 디렉터리 생성
-        Files.createDirectories(directory);
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
-        // 원본 이미지 저장 경로
-        Path originalPath = directory.resolve("original.png");
+        boolean encoded = ImageIO.write(original, "png", buffer);
 
-        // PNG 형식으로 저장
-        boolean saved = ImageIO.write(
-                original, "png", originalPath.toFile()
-        );
-
-        if (!saved) {
-            throw new IOException("원본 표지 이미지 저장에 실패했습니다.");
+        if (!encoded) {
+            throw new IOException("원본 표지 이미지 변환에 실패했습니다.");
         }
+        return buffer.toByteArray();
     }
 
-    private void saveThumbnail(BufferedImage thumbnail, Path directory)
-            throws IOException {
+    // 썸네일을 WebP 바이트로 변환
+    private byte[] encodeThumbnail(BufferedImage thumbnail) throws IOException {
 
-        Path thumbnailPath = directory.resolve("thumbnail.webp");
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
         // WebP 이미지 Writer 가져오기
         Iterator<ImageWriter> writers =
@@ -217,7 +211,7 @@ public class CoverUtil {
         ImageWriter writer = writers.next();
 
         try (ImageOutputStream output =
-                     ImageIO.createImageOutputStream(thumbnailPath.toFile())) {
+                     ImageIO.createImageOutputStream(buffer)) {
 
             if (output == null) {
                 throw new IOException("썸네일 출력 스트림 생성에 실패했습니다.");
@@ -242,6 +236,8 @@ public class CoverUtil {
         } finally {
             writer.dispose();
         }
+        // try 를 벗어나며 출력 스트림이 닫혀야 버퍼에 모두 기록됨
+        return buffer.toByteArray();
     }
 
     public CoverPaths saveCover(String dataUrl) {
@@ -260,14 +256,12 @@ public class CoverUtil {
         // 썸네일 생성
         BufferedImage thumbnail = createThumbnail(original);
 
-        // UUID 기반 저장 경로 생성
+        // UUID 기반 저장 키 생성
         String uuid = UUID.randomUUID().toString();
-        Path directory = coversDir.resolve(uuid);
 
         try {
-            // 원본 및 썸네일 저장
-            saveOriginal(original, directory);
-            saveThumbnail(thumbnail, directory);
+            // PNG, WebP 로 변환한 뒤 저장소에 저장 (실패 시 정리는 저장소가 담당)
+            coverStorage.save(uuid, encodeOriginal(original), encodeThumbnail(thumbnail));
 
             // DB에 저장할 URL 경로 반환
             return new CoverPaths(
@@ -276,16 +270,6 @@ public class CoverUtil {
             );
 
         } catch (IOException | RuntimeException e) {
-
-            // 저장 실패 시 생성된 파일 정리
-            try {
-                Files.deleteIfExists(directory.resolve("thumbnail.webp"));
-                Files.deleteIfExists(directory.resolve("original.png"));
-                Files.deleteIfExists(directory);
-            } catch (IOException cleanupException) {
-                e.addSuppressed(cleanupException);
-            }
-
             throw new IllegalStateException(
                     "표지 이미지 저장에 실패했습니다.", e
             );
@@ -308,21 +292,11 @@ public class CoverUtil {
             );
         }
 
-        // UUID 추출
+        // UUID 추출 (패턴이 UUID 형식만 허용하므로 경로 조작 불가)
         String uuid = matcher.group(1);
-        Path directory = coversDir.resolve(uuid).normalize();
-
-        // 저장 경로 검증
-        if (!directory.startsWith(coversDir)) {
-            throw new IllegalArgumentException(
-                    "허용되지 않는 표지 이미지 경로입니다."
-            );
-        }
 
         try {
-            Files.deleteIfExists(directory.resolve("thumbnail.webp"));
-            Files.deleteIfExists(directory.resolve("original.png"));
-            Files.deleteIfExists(directory);
+            coverStorage.delete(uuid);
 
         } catch (IOException e) {
             throw new IllegalStateException(

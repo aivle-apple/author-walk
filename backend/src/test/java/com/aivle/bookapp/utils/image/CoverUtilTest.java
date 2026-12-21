@@ -1,5 +1,6 @@
 package com.aivle.bookapp.utils.image;
 
+import com.aivle.bookapp.storage.LocalCoverStorage;
 import com.aivle.bookapp.exception.InvalidCoverImageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ class CoverUtilTest {
 
     @BeforeEach
     void setUp() {
-        coverUtil = new CoverUtil(tempDir);
+        coverUtil = new CoverUtil(new LocalCoverStorage(tempDir));
     }
 
     private String createDataUrl(int width, int height)

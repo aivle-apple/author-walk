@@ -1,0 +1,67 @@
+package com.aivle.bookapp.storage;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * 서버 디스크 (app.covers.dir) 에 표지를 저장하는 구현
+ *
+ * {uuid}/original.png, {uuid}/thumbnail.webp 구조로 저장하고,
+ * WebConfig 의 /covers/** 리소스 핸들러가 같은 폴더를 서빙합니다.
+ */
+@Component
+public class LocalCoverStorage implements CoverStorage {
+
+    private static final String ORIGINAL_FILE = "original.png";
+    private static final String THUMBNAIL_FILE = "thumbnail.webp";
+
+    private final Path coversDir;
+
+    public LocalCoverStorage(@Value("${app.covers.dir}") Path coversDir) {
+        this.coversDir = coversDir.toAbsolutePath().normalize();
+    }
+
+    @Override
+    public void save(String uuid, byte[] pngBytes, byte[] webpBytes) throws IOException {
+        Path directory = resolveDirectory(uuid);
+
+        try {
+            Files.createDirectories(directory);
+            Files.write(directory.resolve(ORIGINAL_FILE), pngBytes);
+            Files.write(directory.resolve(THUMBNAIL_FILE), webpBytes);
+        } catch (IOException | RuntimeException e) {
+            // 일부만 저장된 경우 남은 파일 정리
+            try {
+                deleteFiles(directory);
+            } catch (IOException cleanupException) {
+                e.addSuppressed(cleanupException);
+            }
+            throw e;
+        }
+    }
+
+    @Override
+    public void delete(String uuid) throws IOException {
+        deleteFiles(resolveDirectory(uuid));
+    }
+
+    // uuid 폴더 경로 계산, 저장 폴더 밖을 가리키면 거부
+    private Path resolveDirectory(String uuid) {
+        Path directory = coversDir.resolve(uuid).normalize();
+
+        if (!directory.startsWith(coversDir) || directory.equals(coversDir)) {
+            throw new IllegalArgumentException("허용되지 않는 표지 이미지 경로입니다.");
+        }
+        return directory;
+    }
+
+    private void deleteFiles(Path directory) throws IOException {
+        Files.deleteIfExists(directory.resolve(THUMBNAIL_FILE));
+        Files.deleteIfExists(directory.resolve(ORIGINAL_FILE));
+        Files.deleteIfExists(directory);
+    }
+}
