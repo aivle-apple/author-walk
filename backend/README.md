@@ -69,8 +69,9 @@ cd backend
 값에 `"따옴표"`를 붙이지 않고, 경로는 `\` 대신 `/` 로 씁니다
 - 사용하지 않는 값은 `# 주석 처리`를 진행합니다.
 - Railway 에서는 `.env` 대신 Variables 에 등록합니다.
-- PostgreSQL (`postgres` 프로필) 은 테이블을 자동으로 만들지 않습니다 (`ddl-auto: validate`).   
-기존 DB 에는 로그인 세션 테이블을 만드는 `src/main/resources/db/postgresql/create-login-sessions.sql` 을 한 번 적용합니다.
+- PostgreSQL (`postgres` 프로필) 은 Flyway 가 `src/main/resources/db/migration/` 의 SQL 을 순서대로 적용해 테이블을 만들고, `ddl-auto: validate` 가 엔티티와 일치하는지 검사합니다.   
+빈 DB 를 연결하면 첫 기동 때 `V1__init.sql` 이 적용됩니다. 엔티티를 바꾸면 `V2__설명.sql` 처럼 새 파일을 추가하고, 이미 적용된 파일은 고치지 않습니다.
+- Flyway 이력이 없는 기존 DB (테이블이 이미 있는 DB) 는 그대로 연결하면 기동이 실패합니다. 그 경우 한 번만 `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` 로 기동해 현재 상태를 V1 로 기록합니다.
 
 
 ## 패키지 구조
