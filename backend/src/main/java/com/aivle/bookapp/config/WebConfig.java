@@ -59,7 +59,6 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
         this.coversDir = coversDir.toAbsolutePath().normalize(); // 실행 위치 기준으로 절대 경로 보관
         this.authInterceptor = authInterceptor;
 
-        log.info("표지 폴더: {}", this.coversDir);
     }
 
 

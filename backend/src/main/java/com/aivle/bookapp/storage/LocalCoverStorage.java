@@ -1,5 +1,6 @@
 package com.aivle.bookapp.storage;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,7 @@ import java.nio.file.Path;
  * WebConfig 의 /covers/** 리소스 핸들러가 같은 폴더를 서빙합니다.
  */
 @Component
+@Slf4j
 @ConditionalOnProperty(name = "app.covers.storage", havingValue = "local", matchIfMissing = true)
 public class LocalCoverStorage implements CoverStorage {
 
@@ -27,6 +29,8 @@ public class LocalCoverStorage implements CoverStorage {
 
     public LocalCoverStorage(@Value("${app.covers.dir}") Path coversDir) {
         this.coversDir = coversDir.toAbsolutePath().normalize();
+
+        log.info("표지 폴더: {}", this.coversDir);
     }
 
     @Override
