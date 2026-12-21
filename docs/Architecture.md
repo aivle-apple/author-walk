@@ -340,7 +340,8 @@ flowchart TD
 location /api/ {
     proxy_pass http://127.0.0.1:8080/;
 }
-```
+    proxy_pass http://127.0.0.1:8080/;
+    proxy_set_header Host $host;
 
 **초기 설정**　User Data는 Parameter Store의 `/aw5/` 아래에서 DB 접속 값과 AI 키를 읽고 `/etc/bookapp.env`를 만든다. DB URL이 없으면 로컬 프로필을 사용한다. `jdbc:h2:mem:bookapp` 로그는 메모리 DB를 뜻한다. 상태 검사만으로 RDS 연결까지 확인할 수 없다.
 
