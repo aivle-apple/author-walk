@@ -56,7 +56,7 @@ artifacts:
   files:
     - "**/*"
 
-#로컬 캐시, 다음 비드 부터 Gradle 다운 생략
+#로컬 캐시, 다음 빌드 부터 Gradle 다운 생략
 cache:
   paths:
     - /root/.gradle/caches/**/*
