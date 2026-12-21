@@ -27,17 +27,8 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
     // 허가된 Origin 목록
     private final String[] allowedOrigins;
 
-    // 표지 이미지를 저장할 폴더 (절대 경로)
-    private final Path coversDir;
-
     // 인증 인터셉터
     private final AuthInterceptor authInterceptor;
-
-    // 표지 주소 : /covers/{uuid v4}/original.png 또는 thumbnail.webp 만 허용
-    // 향후 다른 경로 및 다른 파일 허용이 필요할 경우 이 곳을 수정해야 합니다.
-    private static final String COVER_PATTERN =
-            "/covers/{uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}}"
-                    + "/{file:original\\.png|thumbnail\\.webp}";
 
 
     /**
@@ -56,7 +47,6 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
                      @Value("${app.covers.dir}") Path coversDir,
                      AuthInterceptor authInterceptor) {
         this.allowedOrigins = allowedOrigins;
-        this.coversDir = coversDir.toAbsolutePath().normalize(); // 실행 위치 기준으로 절대 경로 보관
         this.authInterceptor = authInterceptor;
 
     }
@@ -84,17 +74,6 @@ public class WebConfig implements WebMvcConfigurer { // Spring MVC 설정 변경
                 .maxAge(3600);
     }
 
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry){
-
-        // 정규식에 맞는 표지 주소만 파일로 응답
-        registry.addResourceHandler(COVER_PATTERN)
-                // 어디에서 파일을 찾을 것인가? -> 생성자에서 정한 표지 폴더 (coversDir)
-                .addResourceLocations(coversDir.toUri().toString())
-                // 브라우저와 CDN 이 1년 동안 다시 묻지 않고 재사용 (캐싱 정책)
-                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
-    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
