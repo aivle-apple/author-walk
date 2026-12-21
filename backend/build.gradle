@@ -25,6 +25,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-restclient' // 외부 API 호출 (RestClient.Builder, 타임아웃 설정)
 	implementation 'org.springframework.boot:spring-boot-starter-actuator' // 헬스체크
 
+	// S3
+	implementation platform('software.amazon.awssdk:bom:2.46.7')
+	implementation 'software.amazon.awssdk:s3'
+
 	// 인증
 	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'                // Argon2 계산
 	implementation 'org.springframework.security:spring-security-crypto' // PasswordEncoder 인터페이스
