@@ -41,6 +41,9 @@ phases:
       # 실행 JAR와 정적 파일을 dist/backend, dist/frontend에 모읍니다.
       - echo "=== Package backend and frontend artifacts ==="
       - cd "$CODEBUILD_SRC_DIR" && bash scripts/ci/package-artifact.sh
+      # 2일차: CodeDeploy 배포 명세(appspec.yml)와 배포 파일(deploy/)을 아티팩트 최상위에 추가합니다.
+      - echo "=== Add CodeDeploy files ==="
+      - cd "$CODEBUILD_SRC_DIR" && cp appspec.yml dist/ && cp -R deploy dist/ && chmod +x dist/deploy/hooks/*.sh
       - echo "=== Artifact packaging complete ==="
 
 # 백엔드 테스트 결과를 CodeBuild의 JUnit 보고서로 수집합니다.
