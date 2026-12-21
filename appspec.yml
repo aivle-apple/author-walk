@@ -1,0 +1,49 @@
+# CodeDeploy 배포 명세 (EC2/온프레미스, 현재 위치 배포)
+# CodeBuild 아티팩트(dist/) 최상위 구조
+#   appspec.yml
+#   backend/app.jar      ← scripts/ci/package-artifact.sh
+#   frontend/            ← scripts/ci/package-artifact.sh (Vite 빌드 결과)
+#   deploy/              ← 배포 훅 스크립트와 서버 설정 (buildspec post_build에서 복사)
+version: 0.0
+os: linux
+
+files:
+  # Spring Boot 실행 JAR
+  - source: backend/app.jar
+    destination: /opt/bookapp/app
+  # Nginx가 제공할 React 정적 파일
+  - source: frontend
+    destination: /usr/share/nginx/html/bookapp
+  # systemd 서비스, Nginx 설정, 훅 스크립트
+  - source: deploy
+    destination: /opt/bookapp/deploy
+
+# 이전 배포에서 남은 같은 이름의 파일은 덮어씁니다.
+file_exists_behavior: OVERWRITE
+
+hooks:
+  # 1. 실행 중인 백엔드 중지 (graceful shutdown 최대 30초 대기)
+  ApplicationStop:
+    - location: deploy/hooks/stop_server.sh
+      timeout: 90
+      runas: root
+  # 2. 이전 버전 파일 정리 (DB·표지 이미지 data/ 는 유지)
+  BeforeInstall:
+    - location: deploy/hooks/before_install.sh
+      timeout: 60
+      runas: root
+  # 3. 권한, systemd 서비스, Nginx 설정 반영
+  AfterInstall:
+    - location: deploy/hooks/after_install.sh
+      timeout: 120
+      runas: root
+  # 4. 백엔드 시작, Nginx 리로드
+  ApplicationStart:
+    - location: deploy/hooks/start_server.sh
+      timeout: 120
+      runas: root
+  # 5. 헬스체크 실패 시 배포 실패 → 배포 그룹 설정에 따라 자동 롤백
+  ValidateService:
+    - location: deploy/hooks/validate_service.sh
+      timeout: 180
+      runas: root
