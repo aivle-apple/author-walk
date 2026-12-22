@@ -1,6 +1,7 @@
 import {useState, useEffect, useRef} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
+import CreditBalance from "../features/auth/components/CreditBalance.jsx";
 import "../styles/Header.css";
 
 function Header() {
@@ -110,6 +111,9 @@ function Header() {
 
               {isMenuOpen && (
                 <div className="header-dropdown">
+                  {/* 보유 AI 크레딧 (관리자는 "관리자") */}
+                  <CreditBalance className="header-credits" />
+
                   <Link to="/mypage" onClick={closeMenu}>
                     마이페이지
                   </Link>

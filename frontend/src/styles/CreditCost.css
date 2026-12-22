@@ -1,0 +1,14 @@
+/* AI 버튼 안 사용 크레딧 배지 */
+.credit-cost {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #e8f5ee;
+  color: #3c9a70;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
