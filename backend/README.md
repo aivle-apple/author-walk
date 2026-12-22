@@ -59,7 +59,7 @@ cd backend
 | `SESSION_TTL` | `1h` | 로그인 세션 유효 시간 (예 : `30m`, `1h`), 단위 없이 숫자만 쓰면 초 |
 | `OPENAI_API_KEY` | 없음 | 서버 전용 OpenAI 키, 없으면 시작 시 경고 로그만 남기고 AI 기능은 실패 (프론트 `VITE_` 변수에 넣지 않기) |
 | `EXTERNAL_API_CONNECT_TIMEOUT` | `5s` | 외부 API 호출 연결 시간 제한, 단위 없이 숫자만 쓰면 밀리초 |
-| `EXTERNAL_API_READ_TIMEOUT` | `25s` | 외부 API 응답 대기 시간 제한, 단위 없이 숫자만 쓰면 밀리초 |
+| `EXTERNAL_API_READ_TIMEOUT` | `120s` | 외부 API 응답 대기 시간 제한, 단위 없이 숫자만 쓰면 밀리초. 프론트 표지 생성 대기 (150초), nginx, ALB 보다 짧게 |
 
 
 - `.env` 는 **서버를 실행한 폴더**에서 읽습니다.   
