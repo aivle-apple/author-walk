@@ -181,6 +181,15 @@
   margin-top: 20px;
 }
 
+/* AI 영역 맨 위 보유 크레딧 (격자 두 칸 전체 폭) */
+.book-edit-credits {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #3c9a70;
+  font-weight: 600;
+  text-align: right;
+}
+
 .book-create-ai-section h2 {
   display: flex;
   align-items: center;

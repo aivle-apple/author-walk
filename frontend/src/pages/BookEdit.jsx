@@ -11,6 +11,7 @@ import {useBookAnalysis} from "../features/OpenAI_Integration/hooks/useBookAnaly
 import {useBookDetail} from "../features/books/hooks/useBooks.js";
 import CoverImage from "../features/books/components/CoverImage.jsx";
 import {useAuth} from "../features/auth/hooks/useAuth.js";
+import CreditBalance from "../features/auth/components/CreditBalance.jsx";
 
 import {
   EDITABLE_FIELDS,
@@ -82,7 +83,7 @@ function BookEdit({editBook, changeCover}) {
  */
 function BookEditForm({book, editBook, changeCover, onBookChange}) {
   const navigate = useNavigate();
-  const {token, clearAuth} = useAuth();
+  const {token, clearAuth, refreshMe} = useAuth();
 
   const [form, setForm] = useState(() => ({
     title: book.title ?? "",
@@ -215,7 +216,7 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
     author: form.author,
     content: form.content,
   };
-  const analysis = useBookAnalysis({book: aiBook, token, onSessionExpired: clearAuth});
+  const analysis = useBookAnalysis({book: aiBook, token, onSessionExpired: clearAuth, onCreditsChange: refreshMe});
 
   return (
     <>
@@ -266,6 +267,9 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
           </form>
 
           <div className="book-edit-ai-tools">
+            {/* AI 버튼의 비용과 바로 비교할 수 있도록 AI 영역 맨 위에 보유 크레딧 표시 (두 칸 전체 폭) */}
+            <CreditBalance className="book-edit-credits" />
+
             <div>
               <section className="book-create-cover-preview">
                 <h2>현재 적용된 표지</h2>
@@ -298,6 +302,7 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
                   content={aiBook.content}
                   token={token}
                   onSessionExpired={clearAuth}
+                  onCreditsChange={refreshMe}
                   saveDisabled={saving !== null}
                   onSave={handleSaveCover}
                 />
@@ -321,6 +326,7 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
                   summary={analysis.summary}
                   token={token}
                   onSessionExpired={clearAuth}
+                  onCreditsChange={refreshMe}
                   saveDisabled={saving !== null}
                   onSave={handleSaveCover}
                 />
