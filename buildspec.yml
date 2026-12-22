@@ -22,7 +22,7 @@ phases:
       - node --version
       - npm --version
       # PostgreSQL root 실행 거부로 백엔드 테스트시 ciUser 사용할 계정 생성
-      - id builder >/dev/null 2&1 || useradd --create-home ciUser
+      - id ciUser >/dev/null 2>&1 || useradd --create-home ciUser
   pre_build:
     commands:
       # package-lock.json에 기록된 버전으로 프론트 의존성을 설치합니다.
@@ -35,7 +35,7 @@ phases:
     commands:
       # 기존 결과물을 정리하고 테스트와 실행 가능한 Spring Boot JAR 빌드를 수행합니다. GRADLE만 ciUser로 실행
       - echo "=== Backend test and build ==="
-      - cd "$CODEBUILD_SRC_DIR/backend" && runuser -u ciUser -- env Home=/home/ciUser PATH="$PATH" JAVA_HOME="$JAVA_HOME" bash ./gradlew --no-daemon clean test bootJar
+      - cd "$CODEBUILD_SRC_DIR/backend" && runuser -u ciUser -- env HOME=/home/ciUser PATH="$PATH" JAVA_HOME="$JAVA_HOME" bash ./gradlew --no-daemon clean test bootJar
       # nginx가 제공할 프론트 정적 파일을 frontend/dist에 생성합니다.
       - echo "=== Frontend build ==="
       - cd "$CODEBUILD_SRC_DIR/frontend" && npm run build
@@ -70,6 +70,6 @@ artifacts:
 # CodeBuild 프로젝트 설정의 Cache type (S3 또는 Local) 이 켜져 있어야 동작
 cache:
   paths:
-    - /root/.gradle/caches/**/*
-    - /root/.gradle/wrapper/**/*
+    - /opt/gradle-home/caches/**/*
+    - /opt/gradle-home/wrapper/**/*
     - /root/.npm/**/*
