@@ -1,76 +1,76 @@
-# version: 0.2
+version: 0.2
 
-# env:
-#   variables:
-#     # 배포 시 같은 도메인의 /api 경로로 요청하도록 프론트를 빌드합니다.
-#     VITE_API_URL: /api
-#     # CI 테스트는 H2 기반 local 프로필을 사용하며 실제 OpenAI 키는 넣지 않습니다.
-#     SPRING_PROFILES_ACTIVE: local
-#     # 백엔드 테스트시 계정의 사용할 위치
-#     GRADLE_USER_HOME: /opt/gradle-home
+env:
+  variables:
+    # 배포 시 같은 도메인의 /api 경로로 요청하도록 프론트를 빌드합니다.
+    VITE_API_URL: /api
+    # CI 테스트는 H2 기반 local 프로필을 사용하며 실제 OpenAI 키는 넣지 않습니다.
+    SPRING_PROFILES_ACTIVE: local
+    # 백엔드 테스트시 계정의 사용할 위치
+    GRADLE_USER_HOME: /opt/gradle-home
 
-# phases:
-#   install:
-#     # CodeBuild 환경 이미지도 Java 17과 Node.js 24를 지원해야 합니다.
-#     # 프론트 package.json의 Node >=24.7 요구사항을 충족해야 합니다.
-#     runtime-versions:
-#       java: corretto17
-#       nodejs: 24
-#     commands:
-#       - echo "=== Runtime versions ==="
-#       - java -version
-#       - node --version
-#       - npm --version
-#       # PostgreSQL root 실행 거부로 백엔드 테스트시 ciUser 사용할 계정 생성
-#       - id ciuser >/dev/null 2>&1 || useradd --create-home ciuser
-#   pre_build:
-#     commands:
-#       # package-lock.json에 기록된 버전으로 프론트 의존성을 설치합니다.
-#       - echo "=== Frontend dependencies ==="
-#       - cd "$CODEBUILD_SRC_DIR/frontend" && npm ci
-#       # 백엔드 소스, Gradle 캐시 소유권 변경: ciUser
-#       - mkdir -p "$GRADLE_USER_HOME"
-#       - chown -RL ciuser:ciuser "$GRADLE_USER_HOME"
-#       - chown -R ciuser:ciuser "$CODEBUILD_SRC_DIR/backend"
-#   build:
-#     commands:
-#       # 기존 결과물을 정리하고 테스트와 실행 가능한 Spring Boot JAR 빌드를 수행합니다. GRADLE만 ciUser로 실행
-#       - echo "=== Backend test and build ==="
-#       - cd "$CODEBUILD_SRC_DIR/backend" && runuser -u ciuser -- env HOME=/home/ciuser PATH="$PATH" JAVA_HOME="$JAVA_HOME" bash ./gradlew --no-daemon clean test bootJar
-#       # nginx가 제공할 프론트 정적 파일을 frontend/dist에 생성합니다.
-#       - echo "=== Frontend build ==="
-#       - cd "$CODEBUILD_SRC_DIR/frontend" && npm run build
-#   post_build:
-#     commands:
-#       # 앞 단계가 실패했다면 아티팩트 생성을 중단합니다.
-#       - echo "=== Check build status ==="
-#       - test "$CODEBUILD_BUILD_SUCCEEDING" = "1"
-#       # 실행 JAR와 정적 파일을 dist/backend, dist/frontend에 모읍니다.
-#       - echo "=== Package backend and frontend artifacts ==="
-#       - cd "$CODEBUILD_SRC_DIR" && bash scripts/ci/package-artifact.sh
-#       # 2일차: CodeDeploy 배포 명세(appspec.yml)와 배포 파일(deploy/)을 아티팩트 최상위에 추가합니다.
-#       - echo "=== Add CodeDeploy files ==="
-#       - cd "$CODEBUILD_SRC_DIR" && cp appspec.yml dist/ && cp -R deploy dist/ && chmod +x dist/deploy/hooks/*.sh
-#       - echo "=== Artifact packaging complete ==="
+phases:
+  install:
+    # CodeBuild 환경 이미지도 Java 17과 Node.js 24를 지원해야 합니다.
+    # 프론트 package.json의 Node >=24.7 요구사항을 충족해야 합니다.
+    runtime-versions:
+      java: corretto17
+      nodejs: 24
+    commands:
+      - echo "=== Runtime versions ==="
+      - java -version
+      - node --version
+      - npm --version
+      # PostgreSQL root 실행 거부로 백엔드 테스트시 ciUser 사용할 계정 생성
+      - id ciuser >/dev/null 2>&1 || useradd --create-home ciuser
+  pre_build:
+    commands:
+      # package-lock.json에 기록된 버전으로 프론트 의존성을 설치합니다.
+      - echo "=== Frontend dependencies ==="
+      - cd "$CODEBUILD_SRC_DIR/frontend" && npm ci
+      # 백엔드 소스, Gradle 캐시 소유권 변경: ciUser
+      - mkdir -p "$GRADLE_USER_HOME"
+      - chown -RL ciuser:ciuser "$GRADLE_USER_HOME"
+      - chown -R ciuser:ciuser "$CODEBUILD_SRC_DIR/backend"
+  build:
+    commands:
+      # 기존 결과물을 정리하고 테스트와 실행 가능한 Spring Boot JAR 빌드를 수행합니다. GRADLE만 ciUser로 실행
+      - echo "=== Backend test and build ==="
+      - cd "$CODEBUILD_SRC_DIR/backend" && runuser -u ciuser -- env HOME=/home/ciuser PATH="$PATH" JAVA_HOME="$JAVA_HOME" bash ./gradlew --no-daemon clean test bootJar
+      # nginx가 제공할 프론트 정적 파일을 frontend/dist에 생성합니다.
+      - echo "=== Frontend build ==="
+      - cd "$CODEBUILD_SRC_DIR/frontend" && npm run build
+  post_build:
+    commands:
+      # 앞 단계가 실패했다면 아티팩트 생성을 중단합니다.
+      - echo "=== Check build status ==="
+      - test "$CODEBUILD_BUILD_SUCCEEDING" = "1"
+      # 실행 JAR와 정적 파일을 dist/backend, dist/frontend에 모읍니다.
+      - echo "=== Package backend and frontend artifacts ==="
+      - cd "$CODEBUILD_SRC_DIR" && bash scripts/ci/package-artifact.sh
+      # 2일차: CodeDeploy 배포 명세(appspec.yml)와 배포 파일(deploy/)을 아티팩트 최상위에 추가합니다.
+      - echo "=== Add CodeDeploy files ==="
+      - cd "$CODEBUILD_SRC_DIR" && cp appspec.yml dist/ && cp -R deploy dist/ && chmod +x dist/deploy/hooks/*.sh
+      - echo "=== Artifact packaging complete ==="
 
-# # 백엔드 테스트 결과를 CodeBuild의 JUnit 보고서로 수집합니다.
-# reports:
-#   backend-tests:
-#     files:
-#       - "TEST-*.xml"
-#     base-directory: backend/build/test-results/test
-#     file-format: JUNITXML
+# 백엔드 테스트 결과를 CodeBuild의 JUnit 보고서로 수집합니다.
+reports:
+  backend-tests:
+    files:
+      - "TEST-*.xml"
+    base-directory: backend/build/test-results/test
+    file-format: JUNITXML
 
-# # 최상위 dist 폴더의 내용만 전달합니다. CodeDeploy 설정은 2일차에 추가합니다.
-# artifacts:
-#   base-directory: dist
-#   files:
-#     - "**/*"
+# 최상위 dist 폴더의 내용만 전달합니다. CodeDeploy 설정은 2일차에 추가합니다.
+artifacts:
+  base-directory: dist
+  files:
+    - "**/*"
 
-# # 빌드 캐시 : 다음 빌드부터 Gradle, npm 패키지 다운로드 생략
-# # CodeBuild 프로젝트 설정의 Cache type (S3 또는 Local) 이 켜져 있어야 동작
-# cache:
-#   paths:
-#     - /opt/gradle-home/caches/**/*
-#     - /opt/gradle-home/wrapper/**/*
-#     - /root/.npm/**/*
+# 빌드 캐시 : 다음 빌드부터 Gradle, npm 패키지 다운로드 생략
+# CodeBuild 프로젝트 설정의 Cache type (S3 또는 Local) 이 켜져 있어야 동작
+cache:
+  paths:
+    - /opt/gradle-home/caches/**/*
+    - /opt/gradle-home/wrapper/**/*
+    - /root/.npm/**/*
