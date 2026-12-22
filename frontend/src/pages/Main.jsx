@@ -13,6 +13,7 @@ import "../styles/font.css";
 
 import {isBlank} from "#src/utils/validation/text.js";
 import {queryBooks, NEW_BOOK_DAYS} from "../features/books/utils/bookQuery.js";
+import {useServerSearch, applyServerSearch} from "../features/books/hooks/useServerSearch.js";
 
 /** @import { BookListState } from '../features/books/hooks/useBooks.js' */
 /** @import { BookView } from '../features/books/types.js' */
@@ -38,10 +39,13 @@ function Main({booksState}) {
   const [search, setSearch] = useState({q: "", field: "titleAuthor"});
 
   // 검색어가 없으면 기본 보기 (이번 주 신작), 있으면 전체 목록에서 검색한 결과
+  // 제목·내용 검색이면 서버 결과 ID 로 먼저 거름
   const hasSearch = !isBlank(search.q);
+  const serverSearch = useServerSearch(search);
+  const scoped = applyServerSearch(booksState.books, search, serverSearch);
   const shownBooks = !hasSearch
     ? defaultView(booksState.books)
-    : queryBooks(booksState.books, search);
+    : queryBooks(scoped.books, scoped.search);
 
   return (
     <>

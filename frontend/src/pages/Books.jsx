@@ -3,6 +3,7 @@ import {useNavigate} from "react-router-dom";
 
 import {useBookLikes} from "../features/books/hooks/useBooks.js";
 import {queryBooks} from "../features/books/utils/bookQuery.js";
+import {useServerSearch, applyServerSearch} from "../features/books/hooks/useServerSearch.js";
 
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
@@ -28,7 +29,10 @@ function Books({booksState, title = "전체 작품", emptyMessage = "검색 결�
   const [search, setSearch] = useState({q: "", field: "titleAuthor"});
   const [sortBy, setSortBy] = useState("latest");
 
-  const filteredBooks = queryBooks(books, {...search, sort: sortBy});
+  // 제목·내용 검색이면 서버 결과 ID 로 먼저 거르고, 정렬은 queryBooks 로
+  const serverSearch = useServerSearch(search);
+  const scoped = applyServerSearch(books, search, serverSearch);
+  const filteredBooks = queryBooks(scoped.books, {...scoped.search, sort: sortBy});
 
   return (
     <>
@@ -50,6 +54,10 @@ function Books({booksState, title = "전체 작품", emptyMessage = "검색 결�
           <p>작품을 불러오는 중입니다.</p>
         ) : error ? (
           <p>작품을 불러오지 못했습니다: {String(error)}</p>
+        ) : serverSearch.loading ? (
+          <p>검색 중입니다.</p>
+        ) : serverSearch.error ? (
+          <p>검색하지 못했습니다: {serverSearch.error.message}</p>
         ) : filteredBooks.length === 0 ? (
           <p>{search.q ? "검색 결과가 없습니다." : emptyMessage}</p>
         ) : (
