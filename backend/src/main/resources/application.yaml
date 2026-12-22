@@ -52,6 +52,8 @@ app:
     # 표지 이미지를 저장하고 서빙할 폴더
     # 환경변수가 있다면 COVERS_DIR 로, 없으면 서버를 실행한 위치 기준 ./covers
     dir: ${COVERS_DIR:./covers}
+    storage: ${COVER_STORAGE:local} # local, s3 선택가능
+    bucket: ${COVER_BUCKET:} # s3 storage 선택시 버킷명 지정 필수
 
   # app.session 으로 꺼내서 쓸 용도
   session:
