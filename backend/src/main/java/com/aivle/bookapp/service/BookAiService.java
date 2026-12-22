@@ -5,6 +5,7 @@ import com.aivle.bookapp.domain.CreditLedger;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookAnalysisRequest;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
+import com.aivle.bookapp.dto.ContentCoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationResponse;
 import com.aivle.bookapp.exception.ExternalApiConnectException;
@@ -66,6 +67,23 @@ public class BookAiService {
                         null,
                         request.getGenre(),
                         request.getSummary(),
+                        request.getQuality()
+                )));
+    }
+
+    // 본문으로 바로 AI 표지 생성 (요약 단계 없이 한 번에, 일반 회원 COVER_CONTENT_COST 차감)
+    public CoverGenerationResponse generateCoverFromContent(
+            String userId, ContentCoverGenerationRequest request) {
+
+        User user = userService.findAuthenticatedUser(userId);
+
+        return withCredits(user, CreditLedger.Reason.COVER_CONTENT, CreditService.COVER_CONTENT_COST, () ->
+                validateGeneratedCover(openAIClient.generateCover(
+                        request.getTitle(),
+                        request.getAuthor(),
+                        request.getContent(), // content 가 있으면 genre, summary 는 쓰지 않음
+                        null,
+                        null,
                         request.getQuality()
                 )));
     }

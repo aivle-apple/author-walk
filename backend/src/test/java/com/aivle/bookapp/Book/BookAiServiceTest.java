@@ -5,6 +5,7 @@ import com.aivle.bookapp.domain.CreditLedger;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookAnalysisRequest;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
+import com.aivle.bookapp.dto.ContentCoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationResponse;
 import com.aivle.bookapp.exception.*;
@@ -551,5 +552,28 @@ class BookAiServiceTest {
 
         assertEquals(1, thrown.getSuppressed().length);
         assertInstanceOf(IllegalStateException.class, thrown.getSuppressed()[0]);
+    }
+
+    // ============================
+    // 본문으로 바로 표지 생성
+    // ============================
+
+    @Test
+    @DisplayName("본문 바로 생성은 본문을 넘기고 장르·요약은 비우며, 일반 회원은 COVER_CONTENT 10 사용")
+    void coverFromContentTest() {
+        ContentCoverGenerationRequest contentRequest = mock(ContentCoverGenerationRequest.class);
+        when(contentRequest.getTitle()).thenReturn(TITLE);
+        when(contentRequest.getAuthor()).thenReturn(AUTHOR);
+        when(contentRequest.getContent()).thenReturn(CONTENT);
+        when(contentRequest.getQuality()).thenReturn("medium");
+        when(openAIClient.generateCover(TITLE, AUTHOR, CONTENT, null, null, "medium"))
+                .thenReturn(COVER_DATA_URL);
+        asUser();
+
+        CoverGenerationResponse result = bookAiService.generateCoverFromContent(USER_ID, contentRequest);
+
+        assertEquals(COVER_DATA_URL, result.getCoverImageDataUrl());
+        verify(creditService).use(USER_ID, CreditLedger.Reason.COVER_CONTENT, CreditService.COVER_CONTENT_COST);
+        verify(creditService, never()).refund(any());
     }
 }
