@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -37,6 +38,15 @@ public class BookService {
     // BOOK-01. 전체 작품 조회 응답 DTO 반환
     public List<BookSummaryResponse> findAllResponse(String userId) {
         return toSummaryResponses(findAll(), userId);
+    }
+
+    // 작품 제목 & 본문 검색 (GET /books/search?keyword=...)
+    public List<BookSummaryResponse> searchResponse(String keyword, String userId) {
+
+        return toSummaryResponses(
+                bookRepository.searchByTitleOrContent(toLikePattern(keyword.strip())),
+                userId
+        );
     }
 
     // BOOK-02. 작품 상세 조회 (GET /books/{id})
@@ -272,5 +282,21 @@ public class BookService {
                     }
                 }
         );
+    }
+
+    /**
+     * 검색어를 LIKE 패턴으로 변환합니다.
+     * <p> 검색어를 소문자로 변환하고, 특수문자(\, %, _)를 이스케이프 처리한 후, 앞뒤에 %를 붙여 LIKE 패턴을 생성합니다.</p>
+     * <p> 예: "Hello_World" -> "%hello\_world%" </p>
+     * <p> 또한 대소문자 구분 없이 검색할 수 있습니다.</p>
+     * @param keyword 검색어
+     * @return LIKE 패턴 문자열
+     */
+    private static String toLikePattern(String keyword) {
+        String escaped = keyword.toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")   // \ 를 가장 먼저 (뒤에서 넣는 \ 까지 다시 바뀌지 않게)
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 }
