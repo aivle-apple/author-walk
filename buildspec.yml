@@ -31,7 +31,7 @@ phases:
       # 백엔드 소스, Gradle 캐시 소유권 변경: ciUser
       - mkdir -p "$GRADLE_USER_HOME"
       - chown -RL ciuser:ciuser "$GRADLE_USER_HOME"
-      - chown -R ciuser:ciuser rl"$CODEBUILD_SRC_DIR/backend"
+      - chown -R ciuser:ciuser "$CODEBUILD_SRC_DIR/backend"
   build:
     commands:
       # 기존 결과물을 정리하고 테스트와 실행 가능한 Spring Boot JAR 빌드를 수행합니다. GRADLE만 ciUser로 실행
