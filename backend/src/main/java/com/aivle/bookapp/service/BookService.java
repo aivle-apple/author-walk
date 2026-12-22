@@ -2,6 +2,7 @@ package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookResponse;
+import com.aivle.bookapp.dto.BookSummaryResponse;
 import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.exception.BookAccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
@@ -34,8 +35,8 @@ public class BookService {
     }
 
     // BOOK-01. 전체 작품 조회 응답 DTO 반환
-    public List<BookResponse> findAllResponse(String userId) {
-        return toResponses(findAll(), userId);
+    public List<BookSummaryResponse> findAllResponse(String userId) {
+        return toSummaryResponses(findAll(), userId);
     }
 
     // BOOK-02. 작품 상세 조회 (GET /books/{id})
@@ -154,8 +155,8 @@ public class BookService {
     }
 
     // BOOK-06. 내 작품 전체 조회 응답 DTO 반환
-    public List<BookResponse> findMineResponse(String userId) {
-        return toResponses(findMine(userId), userId);
+    public List<BookSummaryResponse> findMineResponse(String userId) {
+        return toSummaryResponses(findMine(userId), userId);
     }
 
     // 공통 비즈니스 로직 - 소유자 및 관리자 권한 검증
@@ -180,8 +181,8 @@ public class BookService {
         return new BookResponse(book, likes, liked);
     }
 
-    // 공통 비즈니스 로직 - 작품 목록 응답 DTO 일괄 변환
-    private List<BookResponse> toResponses(List<Book> books, String userId) {
+    // 공통 비즈니스 로직 - 작품 목록 응답 DTO 일괄 변환 (본문 제외 요약)
+    private List<BookSummaryResponse> toSummaryResponses(List<Book> books, String userId) {
 
         // 작품 ID 추출
         List<Long> bookIds = books.stream()
@@ -198,7 +199,7 @@ public class BookService {
 
         // 작품 응답 DTO 변환
         return books.stream()
-                .map(book -> new BookResponse(
+                .map(book -> new BookSummaryResponse(
                         book,
                         likeCounts.getOrDefault(book.getId(), 0L),
                         likedBookIds.contains(book.getId())

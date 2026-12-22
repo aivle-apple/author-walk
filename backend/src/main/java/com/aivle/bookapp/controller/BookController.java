@@ -4,6 +4,7 @@ import com.aivle.bookapp.auth.LoginUser;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.dto.BookLikeResponse;
 import com.aivle.bookapp.dto.BookResponse;
+import com.aivle.bookapp.dto.BookSummaryResponse;
 import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.service.BookLikeService;
 import com.aivle.bookapp.service.BookService;
@@ -25,13 +26,13 @@ public class BookController {
 
     // BOOK-01 목록 조회 (로그인 선택: 로그인 시 liked 반영)
     @GetMapping
-    public List<BookResponse> getBooks(@LoginUser(required = false) String userId) {
+    public List<BookSummaryResponse> getBooks(@LoginUser(required = false) String userId) {
         return bookService.findAllResponse(userId);
     }
 
     // BOOK-06 내 작품 전체 조회 (로그인 필수)
     @GetMapping("/mine")
-    public List<BookResponse> getMyBooks(@LoginUser String userId) {
+    public List<BookSummaryResponse> getMyBooks(@LoginUser String userId) {
         return bookService.findMineResponse(userId);
     }
 
