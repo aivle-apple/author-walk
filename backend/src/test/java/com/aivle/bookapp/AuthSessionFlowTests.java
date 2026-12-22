@@ -13,6 +13,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -45,7 +46,8 @@ class AuthSessionFlowTests {
 
         // 로그인한 토큰 -> 200, 틀린 토큰 -> 401
         mockMvc.perform(get("/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.credits").value(100)); // 가입 크레딧
         mockMvc.perform(get("/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer x" + token))
                 .andExpect(status().isUnauthorized());
 
