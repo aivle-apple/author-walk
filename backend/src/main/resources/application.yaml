@@ -29,6 +29,11 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
 
+  flyway:
+
+    # 기본(h2)적으로는 flyway를 끄고, postgres 프로파일일 때만 켜도록 설정
+    enabled: false
+
 
 
 app:
@@ -94,3 +99,6 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+  flyway:
+    enabled: true

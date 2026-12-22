@@ -13,6 +13,9 @@ java {
 	}
 }
 
+// pgjdbc 보안 수정 반영 (42.7.15, GHSA-6rxc-3r4p-gpff 등). Spring Boot 가 42.7.15 이상을 관리하면 삭제
+ext['postgresql.version'] = '42.7.15'
+
 repositories {
 	mavenCentral()
 }
@@ -28,6 +31,12 @@ dependencies {
 	// 인증
 	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'                // Argon2 계산
 	implementation 'org.springframework.security:spring-security-crypto' // PasswordEncoder 인터페이스
+
+	// flyway
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'com.h2database:h2'
@@ -39,6 +48,9 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'io.zonky.test:embedded-postgres:2.2.3'
+	testImplementation enforcedPlatform('io.zonky.test.postgres:embedded-postgres-binaries-bom:17.11.0')
+
 	implementation 'com.github.usefulness:webp-imageio:0.11.0'
 }
 
