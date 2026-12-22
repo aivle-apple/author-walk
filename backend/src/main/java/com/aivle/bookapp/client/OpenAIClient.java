@@ -1,7 +1,9 @@
 
 package com.aivle.bookapp.client;
 
+import com.aivle.bookapp.exception.ExternalApiConnectException;
 import com.aivle.bookapp.exception.ExternalApiErrorException;
+import com.aivle.bookapp.exception.ExternalApiRejectedException;
 import com.aivle.bookapp.exception.ExternalApiTimeoutException;
 import com.aivle.bookapp.exception.PromptLengthExceededException;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
@@ -14,6 +16,10 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.UnknownHostException;
+import java.net.http.HttpConnectTimeoutException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -201,17 +207,35 @@ public class OpenAIClient {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
+                    // 오류 상태 = OpenAI 가 처리하지 않음 (과금 없음)
                     .onStatus(HttpStatusCode::isError, (req, res) -> {
-                        throw new ExternalApiErrorException(
+                        throw new ExternalApiRejectedException(
                                 "OpenAI 응답 오류 : " + res.getStatusCode()
                         );
                     })
                     .body(JsonNode.class);
 
         } catch (ResourceAccessException e) {
+            // 연결 실패 (과금 없음) 와 응답 대기 시간 초과 (과금 가능) 를 나눔
+            if (isConnectFailure(e)) {
+                throw new ExternalApiConnectException("OpenAI 연결 실패", e);
+            }
             throw new ExternalApiTimeoutException(
-                    "OpenAI 연결 실패 또는 응답 시간 초과", e
+                    "OpenAI 응답 시간 초과", e
             );
         }
+    }
+
+    // 원인 중에 연결 단계 예외가 있으면 요청이 OpenAI 에 닿지 않은 것
+    private static boolean isConnectFailure(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConnectException
+                    || cause instanceof UnknownHostException
+                    || cause instanceof NoRouteToHostException
+                    || cause instanceof HttpConnectTimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 }
