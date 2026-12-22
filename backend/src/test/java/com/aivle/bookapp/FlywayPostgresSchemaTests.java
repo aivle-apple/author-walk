@@ -4,6 +4,7 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -20,9 +21,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * 엔티티를 바꾸고 마이그레이션 SQL 을 빠뜨리면 컨텍스트 기동 단계에서 실패합니다.
  * embedded-postgres 가 실제 PostgreSQL 을 띄우므로 Docker 가 필요 없습니다.
+ *
+ * PostgreSQL 은 root 로 실행할 수 없어, root 로 도는 CodeBuild 에서는 건너뛰고 로컬에서 검증합니다.
  */
 @SpringBootTest
 @ActiveProfiles("postgres")
+@DisabledIfSystemProperty(named = "user.name", matches = "root", disabledReason = "PostgreSQL 은 root 로 실행할 수 없음 (CodeBuild)")
 class FlywayPostgresSchemaTests {
 
     private static EmbeddedPostgres postgres;
