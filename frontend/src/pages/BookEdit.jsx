@@ -174,8 +174,10 @@ function BookEditForm({book, editBook, changeCover, onBookChange}) {
       if (form[field] !== original && clean[field] !== original) changes[field] = clean[field];
     }
 
+    // 바뀐 글이 없어도 수정을 마친 것으로 보고 상세로 이동 (표지만 저장한 뒤 누르는 경우 등, 서버 요청은 보내지 않음)
     if (Object.keys(changes).length === 0) {
-      setTextNotice("바뀐 내용이 없습니다.");
+      alert("작품이 수정되었습니다.");
+      navigate(`/books/${book.id}`);
       return;
     }
 
