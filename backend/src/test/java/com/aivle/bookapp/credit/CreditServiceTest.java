@@ -13,6 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +49,9 @@ class CreditServiceTest {
 
     @Autowired
     CreditLedgerRepository creditLedgerRepository;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     String userId;
 
@@ -124,6 +130,26 @@ class CreditServiceTest {
 
         assertThat(balance()).isEqualTo(100);
         assertThat(ledgerSum()).isEqualTo(100);
+    }
+
+    @Test
+    void 회원_엔티티를_수정해_저장해도_그_사이_차감된_잔액을_되돌리지_않는다() {
+        // 비밀번호 변경처럼 회원을 읽고 -> (그 사이 다른 요청이 크레딧 차감) -> 다른 필드를 고쳐 커밋하는 상황
+        TransactionTemplate outer = new TransactionTemplate(transactionManager);
+        TransactionTemplate inner = new TransactionTemplate(transactionManager);
+        inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW); // 다른 요청처럼 따로 커밋
+
+        outer.executeWithoutResult(status -> {
+            User user = userRepository.findById(userId).orElseThrow(); // 이 시점 잔액 100 을 읽음
+
+            inner.executeWithoutResult(s ->
+                    creditService.use(userId, CreditLedger.Reason.COVER, CreditService.COVER_COST)); // 90 으로 커밋
+
+            user.setPasswordHash("changed-hash"); // 다른 필드만 수정 -> 커밋 시 UPDATE
+        });
+
+        assertThat(balance()).isEqualTo(90);        // 100 으로 되돌아가면 안 됨
+        assertThat(ledgerSum()).isEqualTo(balance());
     }
 
     @Test
