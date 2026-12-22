@@ -6,6 +6,8 @@ env:
     VITE_API_URL: /api
     # CI 테스트는 H2 기반 local 프로필을 사용하며 실제 OpenAI 키는 넣지 않습니다.
     SPRING_PROFILES_ACTIVE: local
+    # 백엔드 테스트시 계정의 사용할 위치
+    GRADLE_USER_HOME: /opt/gradle-home
 
 phases:
   install:
@@ -19,16 +21,21 @@ phases:
       - java -version
       - node --version
       - npm --version
+      # PostgreSQL root 실행 거부로 백엔드 테스트시 ciUser 사용할 계정 생성
+      - id builder >/dev/null 2&1 || useradd --create-home ciUser
   pre_build:
     commands:
       # package-lock.json에 기록된 버전으로 프론트 의존성을 설치합니다.
       - echo "=== Frontend dependencies ==="
       - cd "$CODEBUILD_SRC_DIR/frontend" && npm ci
+      # 백엔드 소스, Gradle 캐시 소유권 변경: ciUser
+      - mkdir -p "$GRADLE_USER_HOME"
+      - chown -R ciUser:ciUser "$GRADLE_USER_HOME" "$CODEBUILD_SRC_DIR/backend"
   build:
     commands:
-      # 기존 결과물을 정리하고 테스트와 실행 가능한 Spring Boot JAR 빌드를 수행합니다.
+      # 기존 결과물을 정리하고 테스트와 실행 가능한 Spring Boot JAR 빌드를 수행합니다. GRADLE만 ciUser로 실행
       - echo "=== Backend test and build ==="
-      - cd "$CODEBUILD_SRC_DIR/backend" && bash ./gradlew --no-daemon clean test bootJar
+      - cd "$CODEBUILD_SRC_DIR/backend" && runuser -u ciUser -- env Home=/home/ciUser PATH="$PATH" JAVA_HOME="$JAVA_HOME" bash ./gradlew --no-daemon clean test bootJar
       # nginx가 제공할 프론트 정적 파일을 frontend/dist에 생성합니다.
       - echo "=== Frontend build ==="
       - cd "$CODEBUILD_SRC_DIR/frontend" && npm run build
