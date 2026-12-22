@@ -30,6 +30,14 @@
  */
 
 /**
+ * 목록에서 쓰는 도서 (BookView 에서 content 를 뺀 모양)
+ *
+ * 목록 API (GET /books, /books/mine, /books/search) 는 본문을 보내지 않습니다.
+ * 본문이 필요한 상세, 수정 화면은 GET /books/{id} 의 BookView 를 씁니다.
+ * @typedef {Omit<BookView, 'content'>} BookSummaryView
+ */
+
+/**
  * 새 도서 등록 폼에서 넘기는 값
  * @typedef {object} NewBookInput
  * @property {string} title                    제목 (필수, 공백만은 안 됨)

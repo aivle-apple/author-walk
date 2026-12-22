@@ -1,5 +1,5 @@
 // json-server 와 대화하는 모듈 입니다.
-/** @import { BookView, NewBookInput, BookChanges, BookQuery } from '../types.js' */
+/** @import { BookView, BookSummaryView, NewBookInput, BookChanges, BookQuery } from '../types.js' */
 //
 // 쓰기 (등록, 수정, 표지, 삭제) 는 로그인 토큰으로 누구인지 알립니다 (Authorization: Bearer)
 // 화면이 아직 넘기는 아이디, 비밀번호 (credentials) 는 받지 않고 서버에도 보내지 않습니다
@@ -24,13 +24,13 @@ const request = createRequest({
  * 도서 목록 : 전체를 받아 화면에 보이는 필드로만 검색, 정렬, 기간, 개수 조건을 적용합니다
  * @param {string | BookQuery} [query]  목록 검색 조건(검색어(q), 검색 대상(field), 정렬(sort), 기간(days), 최대 개수(limit)) 혹은 "문자열"
  * @param {string | null} [token]
- * @returns {Promise<BookView[]>}
+ * @returns {Promise<BookSummaryView[]>}  본문(content) 없는 요약 목록
  */
 export async function getBooks(query = {}, token = null) {
 
   // GET /books : 전체 목록 (?q= 는 작품과 크게 관련 없는 숨은 필드(e.g. passwordHash 등)까지 검색해서 쓰지 않음)
   // (passwordHash 는 서버가 응답에서 빼고 보냄)
-  /** @type {BookView[]} */
+  /** @type {BookSummaryView[]} */
   const books = await request('/books', { token });
 
   // 문자열이나 객체 형태의 query를 BookQuery 객체로 변환
@@ -40,7 +40,21 @@ export async function getBooks(query = {}, token = null) {
   return queryBooks(books, bookQuery);
 }
 
-/** @param {string} token @returns {Promise<BookView[]>} */
+/**
+ * 제목·내용 검색 (GET /books/search) : 목록 응답에는 본문이 없으므로 본문 검색은 서버가 합니다
+ * 검색어가 비었거나 100자를 넘으면 서버가 400 과 message 를 보냄 (부르는 쪽에서 빈 검색어는 보내지 않음)
+ * @param {string} keyword
+ * @param {string | null} [token]  있으면 liked 가 회원 기준으로 채워짐
+ * @returns {Promise<BookSummaryView[]>}
+ */
+export async function searchBooks(keyword, token = null) {
+  const path = `/books/search?keyword=${encodeURIComponent(keyword)}`;
+  const books = await apiRequest(path, { token, expectedStatus: 200 });
+  if (!Array.isArray(books)) throw new Error('검색 결과 응답을 읽을 수 없습니다.');
+  return books;
+}
+
+/** @param {string} token @returns {Promise<BookSummaryView[]>} */
 export async function getMyBooks(token) {
   const books = await apiRequest('/books/mine', { token, expectedStatus: 200 });
   if (!Array.isArray(books)) throw new Error('내 작품 목록 응답을 읽을 수 없습니다.');
