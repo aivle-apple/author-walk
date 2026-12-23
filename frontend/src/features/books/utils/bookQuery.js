@@ -18,7 +18,9 @@ const titleCollator = new Intl.Collator('ko', { numeric: true });
   *  검색 필드 종류
   * 
   * 'title' - 책 제목
-  * 'titleContent' - 책 제목 및 내용
+  * 'titleContent' - 책 제목 및 내용 (서버 검색 GET /books/search)
+  *     목록 응답에는 본문이 없으므로 화면은 useServerSearch 로 서버 결과를 먼저 거르고 q 를 비워 부릅니다.
+  *     서버 없이 이 값으로 부르면 본문이 없어 제목만 찾게 됩니다.
   * 'author' - 책 저자
   * 'userId' - 작품 소유자 계정 아이디
   * 'titleAuthor' - 책 제목 및 저자
@@ -142,7 +144,6 @@ export function sortBooks(books, sort = 'latest') {
  * @example
  * queryBooks(books, { q: '봄날' });                                // 제목+작가에서 '봄날', 최신순
  * queryBooks(books, { days: NEW_BOOK_DAYS, limit: 5 });            // 이번 주(NEW_BOOK_DAYS=7) 신작 5권
- * queryBooks(books, { q: '서점', field: 'titleContent' });         // 제목+내용에서 '서점'
  * queryBooks(books, { q: '홍길동', field: 'author', sort: 'oldest' }); // 홍길동 작가의 책, 오래된순
  * queryBooks(books, { sort: 'title' });                            // 전체를 제목순 (2권이 10권보다 앞)
  * queryBooks(books, { days: 30, sort: 'title' });                  // 최근 30일 책을 제목순

@@ -4,10 +4,14 @@ import com.aivle.bookapp.auth.LoginUser;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.dto.BookLikeResponse;
 import com.aivle.bookapp.dto.BookResponse;
+import com.aivle.bookapp.dto.BookSummaryResponse;
 import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.service.BookLikeService;
 import com.aivle.bookapp.service.BookService;
+import com.aivle.bookapp.utils.validation.NotVisuallyBlank;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,13 +29,13 @@ public class BookController {
 
     // BOOK-01 목록 조회 (로그인 선택: 로그인 시 liked 반영)
     @GetMapping
-    public List<BookResponse> getBooks(@LoginUser(required = false) String userId) {
+    public List<BookSummaryResponse> getBooks(@LoginUser(required = false) String userId) {
         return bookService.findAllResponse(userId);
     }
 
     // BOOK-06 내 작품 전체 조회 (로그인 필수)
     @GetMapping("/mine")
-    public List<BookResponse> getMyBooks(@LoginUser String userId) {
+    public List<BookSummaryResponse> getMyBooks(@LoginUser String userId) {
         return bookService.findMineResponse(userId);
     }
 
@@ -41,6 +45,19 @@ public class BookController {
                                 @PathVariable Long id) {
         return bookService.findByIdResponse(id, userId);
     }
+
+    // keyword 검색 (로그인 선택: 로그인 시 liked 반영)
+    @GetMapping("/search")
+    public List<BookSummaryResponse> searchBooks(@LoginUser(required = false) String userId,
+                                                 @RequestParam(required = false)
+                                                 @NotNull(message = "검색어를 입력해 주세요.")
+                                                 @NotVisuallyBlank(message = "검색어를 입력해 주세요.")
+                                                 @Size(max = 100, message = "검색어는 100자 이하로 입력해 주세요.")
+                                                 String keyword) {
+
+        return bookService.searchResponse(keyword, userId);
+    }
+
 
     // BOOK-03 등록
     @PostMapping
