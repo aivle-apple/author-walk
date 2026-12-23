@@ -1,4 +1,6 @@
 import { BOOK_ANALYSIS_LIMITS } from '../api/openaiBookAnalysisApi.js';
+import { CREDIT_COSTS } from '../credits.js';
+import CreditCost from './CreditCost.jsx';
 import '../../../styles/BookAnalysis.css';
 
 /**
@@ -14,7 +16,7 @@ export default function BookAnalysis({ book, analysis }) {
     <section className="book-analysis" aria-busy={busy}>
       <form onSubmit={(e) => { e.preventDefault(); analyze(); }}>
         <button type="submit" disabled={!canAnalyze}>
-          {analyzing ? '작품 분석 중…' : '장르·소개·요약 생성'}
+          {analyzing ? '작품 분석 중…' : <>장르·소개·요약 생성<CreditCost cost={CREDIT_COSTS.summary} /></>}
         </button>
       </form>
       {!book.content?.trim() && <p>분석할 작품 내용이 없습니다.</p>}

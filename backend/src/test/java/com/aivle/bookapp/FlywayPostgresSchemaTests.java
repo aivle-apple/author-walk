@@ -60,7 +60,7 @@ class FlywayPostgresSchemaTests {
     void 빈_PostgreSQL_에_마이그레이션을_적용하면_엔티티_검증을_통과() {
         // 컨텍스트가 떴다는 것 자체가 Flyway 적용 + validate 통과를 뜻함
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
         assertThat(flyway.info().pending()).isEmpty();
     }
 }

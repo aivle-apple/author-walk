@@ -1,13 +1,16 @@
 package com.aivle.bookapp.Book;
 
 import com.aivle.bookapp.client.OpenAIClient;
+import com.aivle.bookapp.domain.CreditLedger;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.BookAnalysisRequest;
 import com.aivle.bookapp.dto.BookAnalysisResponse;
+import com.aivle.bookapp.dto.ContentCoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationRequest;
 import com.aivle.bookapp.dto.CoverGenerationResponse;
 import com.aivle.bookapp.exception.*;
 import com.aivle.bookapp.service.BookAiService;
+import com.aivle.bookapp.service.CreditService;
 import com.aivle.bookapp.service.UserService;
 import com.aivle.bookapp.utils.image.CoverUtil;
 
@@ -38,6 +41,9 @@ class BookAiServiceTest {
     @Mock
     private OpenAIClient openAIClient;
 
+    @Mock
+    private CreditService creditService;
+
     @InjectMocks
     private BookAiService bookAiService;
 
@@ -58,6 +64,11 @@ class BookAiServiceTest {
     void setUp() {
         analysisRequest = mock(BookAnalysisRequest.class);
         coverRequest = mock(CoverGenerationRequest.class);
+
+        // 기본은 관리자 (크레딧 차감 없음). 크레딧 테스트는 asUser() 로 일반 회원으로 바꿈
+        User admin = mock(User.class);
+        lenient().when(admin.getRole()).thenReturn(User.Role.ADMIN);
+        lenient().when(userService.findAuthenticatedUser(USER_ID)).thenReturn(admin);
     }
 
     // ============================
@@ -258,11 +269,7 @@ class BookAiServiceTest {
     // ============================
 
     private void mockCoverRequest() {
-        User admin = mock(User.class);
-
-        when(admin.getRole()).thenReturn(User.Role.ADMIN);
-        when(userService.findAuthenticatedUser(USER_ID))
-                .thenReturn(admin);
+        // 회원은 setUp 의 기본값 (관리자)
 
         when(coverRequest.getTitle()).thenReturn(TITLE);
         when(coverRequest.getAuthor()).thenReturn(AUTHOR);
@@ -429,19 +436,144 @@ class BookAiServiceTest {
         verifyNoInteractions(coverUtil);
     }
 
-    @Test
-    @DisplayName("일반 회원의 AI 표지 생성 요청 거부")
-    void coverAccessDeniedTest() {
+    // ============================
+    // AI 크레딧 (일반 회원 차감, 실패 시 환불)
+    // ============================
+
+    private static final Long LEDGER_ID = 7L;
+
+    // 일반 회원으로 바꾸고, 차감 성공 시 사용 이력 ID 반환
+    private void asUser() {
         User user = mock(User.class);
-
         when(user.getRole()).thenReturn(User.Role.USER);
-        when(userService.findAuthenticatedUser(USER_ID))
-                .thenReturn(user);
+        when(user.getUserId()).thenReturn(USER_ID);
+        when(userService.findAuthenticatedUser(USER_ID)).thenReturn(user);
+        lenient().when(creditService.use(eq(USER_ID), any(), anyInt())).thenReturn(LEDGER_ID);
+    }
 
-        assertThrows(AiFeatureAccessDeniedException.class,
-                () -> bookAiService.generateCover(
-                        USER_ID, coverRequest));
+    @Test
+    @DisplayName("관리자는 크레딧을 차감하지 않음")
+    void adminUsesNoCreditsTest() {
+        mockCover(COVER_DATA_URL);
+
+        bookAiService.generateCover(USER_ID, coverRequest);
+
+        verifyNoInteractions(creditService);
+    }
+
+    @Test
+    @DisplayName("일반 회원의 표지 생성 성공 시 10 크레딧 사용, 환불 없음")
+    void userCoverUsesCreditsTest() {
+        mockCover(COVER_DATA_URL);
+        asUser();
+
+        bookAiService.generateCover(USER_ID, coverRequest);
+
+        verify(creditService).use(USER_ID, CreditLedger.Reason.COVER, CreditService.COVER_COST);
+        verify(creditService, never()).refund(any());
+    }
+
+    @Test
+    @DisplayName("일반 회원의 작품 분석 성공 시 1 크레딧 사용")
+    void userAnalysisUsesCreditsTest() {
+        mockAnalysis(new BookAnalysisResponse(GENRE, INTRODUCTION, SUMMARY, List.of()));
+        asUser();
+
+        bookAiService.analyze(USER_ID, analysisRequest);
+
+        verify(creditService).use(USER_ID, CreditLedger.Reason.SUMMARY, CreditService.SUMMARY_COST);
+        verify(creditService, never()).refund(any());
+    }
+
+    @Test
+    @DisplayName("크레딧이 부족하면 429 를 던지고 OpenAI 를 호출하지 않음")
+    void insufficientCreditsTest() {
+        asUser();
+        when(creditService.use(USER_ID, CreditLedger.Reason.COVER, CreditService.COVER_COST))
+                .thenThrow(new UsageLimitExceededException("크레딧이 부족합니다."));
+
+        assertThrows(UsageLimitExceededException.class,
+                () -> bookAiService.generateCover(USER_ID, coverRequest));
 
         verifyNoInteractions(openAIClient, coverUtil);
+        verify(creditService, never()).refund(any());
+    }
+
+    @Test
+    @DisplayName("OpenAI 가 거절하면 (키 오류 등) 환불하고 원래 예외를 던짐")
+    void rejectedRefundsTest() {
+        mockCoverRequest();
+        asUser();
+        when(openAIClient.generateCover(TITLE, AUTHOR, null, GENRE, SUMMARY, "medium"))
+                .thenThrow(new ExternalApiRejectedException("OpenAI 응답 오류 : 401 UNAUTHORIZED"));
+
+        assertThrows(ExternalApiRejectedException.class,
+                () -> bookAiService.generateCover(USER_ID, coverRequest));
+
+        verify(creditService).refund(LEDGER_ID);
+    }
+
+    @Test
+    @DisplayName("응답 대기 시간 초과도 환불")
+    void timeoutRefundsTest() {
+        asUser();
+        when(analysisRequest.getTitle()).thenReturn(TITLE);
+        when(analysisRequest.getContent()).thenReturn(CONTENT);
+        when(openAIClient.analyzeBook(TITLE, CONTENT))
+                .thenThrow(new ExternalApiTimeoutException("OpenAI 응답 시간 초과"));
+
+        assertThrows(ExternalApiTimeoutException.class,
+                () -> bookAiService.analyze(USER_ID, analysisRequest));
+
+        verify(creditService).refund(LEDGER_ID);
+    }
+
+    @Test
+    @DisplayName("응답 검증 실패도 환불")
+    void invalidResponseRefundsTest() {
+        mockAnalysis(null); // 빈 응답 -> 검증 실패
+        asUser();
+
+        assertThrows(ExternalApiErrorException.class,
+                () -> bookAiService.analyze(USER_ID, analysisRequest));
+
+        verify(creditService).refund(LEDGER_ID);
+    }
+
+    @Test
+    @DisplayName("환불까지 실패하면 원래 예외를 던지고 환불 오류는 suppressed 로 붙임")
+    void refundFailureKeepsOriginalErrorTest() {
+        mockAnalysis(null);
+        asUser();
+        doThrow(new IllegalStateException("DB 오류")).when(creditService).refund(LEDGER_ID);
+
+        ExternalApiErrorException thrown = assertThrows(ExternalApiErrorException.class,
+                () -> bookAiService.analyze(USER_ID, analysisRequest));
+
+        assertEquals(1, thrown.getSuppressed().length);
+        assertInstanceOf(IllegalStateException.class, thrown.getSuppressed()[0]);
+    }
+
+    // ============================
+    // 본문으로 바로 표지 생성
+    // ============================
+
+    @Test
+    @DisplayName("본문 바로 생성은 본문을 넘기고 장르·요약은 비우며, 일반 회원은 COVER_CONTENT 10 사용")
+    void coverFromContentTest() {
+        ContentCoverGenerationRequest contentRequest = mock(ContentCoverGenerationRequest.class);
+        when(contentRequest.getTitle()).thenReturn(TITLE);
+        when(contentRequest.getAuthor()).thenReturn(AUTHOR);
+        when(contentRequest.getContent()).thenReturn(CONTENT);
+        when(contentRequest.getQuality()).thenReturn("medium");
+        when(openAIClient.generateCover(TITLE, AUTHOR, CONTENT, null, null, "medium"))
+                .thenReturn(COVER_DATA_URL);
+        asUser();
+
+        CoverGenerationResponse result = bookAiService.generateCoverFromContent(USER_ID, contentRequest);
+
+        assertEquals(COVER_DATA_URL, result.getCoverImageDataUrl());
+        verify(creditService).use(USER_ID, CreditLedger.Reason.COVER_CONTENT, CreditService.COVER_CONTENT_COST);
+        verify(creditService, never()).refund(any());
     }
 }

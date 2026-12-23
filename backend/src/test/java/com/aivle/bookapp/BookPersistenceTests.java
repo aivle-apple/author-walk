@@ -88,12 +88,14 @@ class BookPersistenceTests {
                 where table_schema = current_schema and upper(table_name) = ?
                 """;
         assertThat(jdbc.queryForList(columns, String.class, "USERS")).containsExactlyInAnyOrder(
-                "USER_ID", "PASSWORD_HASH", "ROLE", "CREATED_AT");
+                "USER_ID", "PASSWORD_HASH", "ROLE", "CREDITS", "CREATED_AT");
         assertThat(jdbc.queryForList(columns, String.class, "BOOKS")).containsExactlyInAnyOrder(
                 "ID", "TITLE", "AUTHOR", "DESCRIPTION", "CONTENT", "USER_ID",
                 "COVER_IMAGE_URL", "COVER_THUMBNAIL_URL", "CREATED_AT", "UPDATED_AT");
         assertThat(jdbc.queryForList(columns, String.class, "BOOK_LIKES")).containsExactlyInAnyOrder(
                 "ID", "BOOK_ID", "USER_ID");
+        assertThat(jdbc.queryForList(columns, String.class, "CREDIT_LEDGER")).containsExactlyInAnyOrder(
+                "ID", "USER_ID", "DELTA", "REASON", "REFUND_OF", "CREATED_AT");
     }
 
     @Test
@@ -104,6 +106,7 @@ class BookPersistenceTests {
                 values ('Title','Author','Content','reader_1',current_timestamp,current_timestamp)
                 """);
         assertThat(users.findByUserId("reader_1").orElseThrow().getRole().name()).isEqualTo("USER");
+        assertThat(users.findByUserId("reader_1").orElseThrow().getCredits()).isEqualTo(100); // SQL 기본값
         var book = books.findByOwner_UserId("reader_1").get(0);
         assertThat(book.getDescription()).isEmpty();
         assertThat(likes.countByBook_Id(book.getId())).isZero();

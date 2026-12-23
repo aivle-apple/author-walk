@@ -137,10 +137,13 @@ export async function updateBook(id, changes, token) {
  * @returns {Promise<string>}
  */
 export async function generateBookCover({ title, author, content, genre = '', summary = '' }, token) {
-  const coverInput = content === undefined
-    ? { genre: genre.trim(), summary: summary.trim() }
-    : { content: content.trim() };
-  const result = await apiRequest('/books/cover/generate', {
+  // 본문이 있으면 본문 바로 생성 (요약 단계 없이 한 번에), 없으면 장르·요약 기반 생성
+  const usesContent = content !== undefined;
+  const path = usesContent ? '/books/cover/generate-from-content' : '/books/cover/generate';
+  const coverInput = usesContent
+    ? { content: content.trim() }
+    : { genre: genre.trim(), summary: summary.trim() };
+  const result = await apiRequest(path, {
     method: 'POST',
     token,
     expectedStatus: 200,

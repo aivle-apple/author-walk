@@ -45,9 +45,9 @@ export async function login(userId, password) {
 }
 
 /**
- * 토큰의 주인 : 성공하면 { userId, role }
- * @param {string} token  인증 토큰 (로그인 시 발급된 JWT)
- * @returns {Promise<{ userId: string, role: string }>}  토큰이 유효하면 주인 정보 반환 (실패하면 에러)
+ * 토큰의 주인 : 성공하면 { userId, role, credits }
+ * @param {string} token  인증 토큰 (로그인 시 발급된 세션 토큰)
+ * @returns {Promise<{ userId: string, role: string, credits: number }>}  토큰이 유효하면 주인 정보 반환 (실패하면 에러)
  */
 export async function getMe(token) {
   const result = await request('/auth/me', {

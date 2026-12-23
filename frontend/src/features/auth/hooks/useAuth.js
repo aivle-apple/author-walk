@@ -44,8 +44,8 @@ export function useAuthState() {
   const [token, setToken] = useState(readToken);
   const currentToken = useRef(token);
 
-  // { userId } 또는 null, 현재 로그인된 User 정보
-  const [user, setUser] = useState(/** @type {{ userId: string, role: string } | null} */ (null));
+  // { userId, role, credits } 또는 null, 현재 로그인된 User 정보
+  const [user, setUser] = useState(/** @type {{ userId: string, role: string, credits: number } | null} */ (null));
 
   // getMe 확인을 마친 토큰 : 지금 token 과 다르면 아직 응답을 기다리는 중
   const [checkedToken, setCheckedToken] = useState(/** @type {string | null} */ (null));
@@ -101,6 +101,19 @@ export function useAuthState() {
     setToken(token);
   };
 
+  // AI 요청이 끝난 뒤 (성공은 차감, 실패는 환불) 잔액을 다시 읽음
+  // 실패해도 화면은 그대로 둠 (잔액 표시가 잠시 옛 값일 뿐, 다음 새로고침에서 맞춰짐)
+  const refreshMe = useCallback(async () => {
+    const requestToken = currentToken.current;
+    if (!requestToken) return;
+    try {
+      const me = await getMe(requestToken);
+      if (currentToken.current === requestToken) setUser(me);
+    } catch {
+      /* 잔액 갱신 실패는 무시 */
+    }
+  }, []);
+
   const logout = async () => {
     if (token) {
       try {
@@ -113,5 +126,5 @@ export function useAuthState() {
     clearAuth(token);
   };
 
-  return { token, user, checking, login, logout, clearAuth };
+  return { token, user, checking, login, logout, clearAuth, refreshMe };
 }

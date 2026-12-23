@@ -261,6 +261,15 @@
   background-color: #f2faf4;
 }
 
+/* 드롭다운 맨 위 보유 크레딧 (링크가 아닌 안내 문구) */
+.header-dropdown .header-credits {
+  margin: 0;
+  padding: 10px 14px 6px;
+  color: #3c9a70;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
 .header-dropdown-divider {
   height: 1px;
   margin: 4px 8px;

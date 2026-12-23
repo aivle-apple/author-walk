@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -38,6 +39,16 @@ public class User {
     @Column(nullable = false, length = 16)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Role role = Role.USER;
+
+    public static final int SIGNUP_CREDITS = 100;
+    // AI 크레딧 잔액 (가입 시 100, 차감과 환불은 CreditService 의 조건부 UPDATE 로만 변경)
+    @ColumnDefault("" + SIGNUP_CREDITS) // data.sql 은 credits 를 넣지 않으므로 H2 에도 기본값 필요
+    // updatable = false : 회원 엔티티를 저장할 때 (예: 비밀번호 변경) UPDATE 에서 credits 를 빼서,
+    // 그 사이 다른 요청이 차감한 잔액을 읽었던 옛 값으로 되돌리지 않게 함 (JPQL 조건부 UPDATE 에는 영향 없음)
+    @Column(nullable = false, updatable = false, check = @CheckConstraint(name = "ck_users_credits", constraint = "credits >= 0"))
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Setter(AccessLevel.NONE) // 엔티티로 잔액을 바꾸면 동시 요청에서 덮어쓸 수 있어 setter 를 막음 (조건부 UPDATE로만 바꾸게 함)
+    private int credits = SIGNUP_CREDITS;
 
     @Column(nullable = false, updatable = false)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

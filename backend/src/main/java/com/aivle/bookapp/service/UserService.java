@@ -34,6 +34,7 @@ public class UserService {
     private final BookRepository bookRepository;
     private final BookLikeRepository bookLikeRepository;
     private final CoverUtil coverUtil;
+    private final CreditService creditService;
 
     // USER-01. 회원가입 (POST /auth/signup)
     @Transactional
@@ -61,6 +62,9 @@ public class UserService {
             }
             throw e;
         }
+
+        // 가입 크레딧 지급 이력 (잔액은 User 기본값으로 이미 지급됨, 같은 트랜잭션)
+        creditService.recordSignup(user);
     }
 
 
